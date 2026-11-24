@@ -12,6 +12,8 @@
 extern "C" {
 #endif
 
+#include <xc.h>
+
 void ADC_init();
 
 uint16_t do_ADC();

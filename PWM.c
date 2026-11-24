@@ -1,3 +1,4 @@
+#include "PWM.h"
 #include "definitions.h"
 #include "timers.h"
 
