@@ -111,3 +111,15 @@ include nbproject/Makefile-impl.mk
 
 # include project make variables
 include nbproject/Makefile-variables.mk
+
+
+# Added to by us for consitent code formatting
+FORMAT_FILES := $(shell git ls-files '*.c' '*.h')
+
+.PHONY: format format-check
+
+format:
+	clang-format -i $(FORMAT_FILES)
+
+format-check:
+	clang-format --dry-run --Werror $(FORMAT_FILES)
