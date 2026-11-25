@@ -10,19 +10,21 @@ BAUD_RATE = 4800
 
 # Store the most recent capture data for plotting and CSV export.
 adc_values = []
-adc_voltages = []
+LED_brightnesses = []
 times = []
 
 # Save the collected samples to a CSV file.
 def save_data():
-    filename = "out.csv"
+    filename = "Group5.csv"
     with open(filename, "w", newline="") as csv_file:
         writer = csv.writer(csv_file)
-        writer.writerow(["Time (s)", "ADC Value", "ADC Voltage (V)"])
-        writer.writerows(zip(times, adc_values, adc_voltages))
+        writer.writerow(["Index", "Time (s)", "ADC Value", "LED brightness (%)"])
+        writer.writerows((index, time_value, adc_value, brightness)
+                        for index, (time_value, adc_value, brightness)
+                        in enumerate(zip(times, adc_values, LED_brightnesses), start=1))
     print(f"Data saved to {filename}")
 
-# Plot both raw ADC values and converted voltage readings.
+# Plot both raw ADC values and converted brightness readings.
 def plot():
     plt.plot(times, adc_values)
     plt.xlabel("Time (s)")
@@ -31,10 +33,10 @@ def plot():
     plt.grid(True)
 
     plt.show()
-    plt.plot(times, adc_voltages)
+    plt.plot(times, LED_brightnesses)
     plt.xlabel("Time (s)")
-    plt.ylabel("ADC Voltage (V)")
-    plt.title("ADC Voltage vs Time")
+    plt.ylabel("LED brightness (%)")
+    plt.title("LED brightness vs Time")
     plt.grid(True)
 
     plt.show()
@@ -46,51 +48,44 @@ try:
 
 except Exception as e:
     print(e)
+    RX = None
 
 # Keep reading serial data continuously.
-while True:
-    data = RX.readline().decode("ANSI").strip()
+while RX is not None:
+    data = RX.readline().decode("ascii", errors="replace").strip()
     print(data)
 
     # Start a new capture when the mode marker appears.
-    if "Mode 1 Start" in data:
+    if "UART Start" in data:
         adc_values.clear()
-        adc_voltages.clear()
+        LED_brightnesses.clear()
         times.clear()
         start_time = time.perf_counter()
 
         # Read samples until the capture ends.
         while True:
-            data = RX.readline().decode("ANSI").strip()
+            data = RX.readline().decode("ascii", errors="replace").strip()
 
-            try:
-                value = int(data, 16)
-
-                # Convert each ADC reading to a voltage.
-                voltage = value * 3.3 / 1023
-                adc_voltages.append(round(voltage, 3))
-
-                # Record timing for each sample.
-                timestamp = time.perf_counter() - start_time
-                times.append(round(timestamp, 3))
-
-                print(f"{timestamp}, {data}, {voltage}")
-                
-            except Exception:
-                pass
-
-            # End the capture and save/plot the results.
-            if "Mode 1 End" in data:
-                print("Mode 1 End")
+            if "UART Stop" in data:
+                print("UART Stop")
                 save_data()
                 plot()
                 break
 
-            try:
-                # Store the raw ADC integer values for the CSV/plot.
-                adc_values.append(int(data, 16))
-                
-            except ValueError:
-                pass
+            fields = data.split(",")
+            if len(fields) == 2:
+                try:
+                    adc_value = int(fields[0].strip())
+                    brightness = int(fields[1].strip())
+
+                    adc_values.append(adc_value)
+                    LED_brightnesses.append(brightness)
+
+                    timestamp = round(time.perf_counter() - start_time, 3)
+                    times.append(timestamp)
+
+                    print(f"{timestamp}, {adc_value}, {brightness}")
+                except ValueError:
+                    pass
    
 
