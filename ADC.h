@@ -1,4 +1,4 @@
-/* 
+/*
  * File:   ADC.h
  * Author: Abdelrahman ElSayed, Maxime Boucher, Simon Ryabinkin
  *
@@ -6,20 +6,20 @@
  */
 
 #ifndef ADC_H
-#define	ADC_H
+#define ADC_H
 
-#ifdef	__cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
+
+#include <xc.h>
 
 void ADC_init();
 
 uint16_t do_ADC();
 
-
-#ifdef	__cplusplus
+#ifdef __cplusplus
 }
 #endif
 
-#endif	/* ADC_H */
-
+#endif /* ADC_H */

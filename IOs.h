@@ -1,4 +1,4 @@
-/* 
+/*
  * File:   IOs.h
  * Author: Abdelrahman ElSayed, Maxime Boucher, Simon Ryabinkin
  *
@@ -6,9 +6,9 @@
  */
 
 #ifndef IOS_H
-#define	IOS_H
+#define IOS_H
 
-#ifdef	__cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
 
@@ -32,9 +32,8 @@ void IO_init(void);
 
 void __attribute__((interrupt, no_auto_psv)) _CNInterrupt(void);
 
-#ifdef	__cplusplus
+#ifdef __cplusplus
 }
 #endif
 
-#endif	/* IOS_H */
-
+#endif /* IOS_H */

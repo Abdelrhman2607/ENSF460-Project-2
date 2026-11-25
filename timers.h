@@ -1,4 +1,4 @@
-/* 
+/*
  * File:   TimeDelay.h
  * Author: Abdelrahman ElSayed, Maxime Boucher, Simon Ryabinkin
  *
@@ -6,9 +6,9 @@
  */
 
 #ifndef TIMERS_H
-#define	TIMERS_H
+#define TIMERS_H
 
-#ifdef	__cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
 
@@ -25,9 +25,8 @@ void stop_timer(uint16_t timer_number, uint16_t reset);
 // blocking delay
 void delay_ms(uint16_t timer_number, uint32_t time_ms);
 
-#ifdef	__cplusplus
+#ifdef __cplusplus
 }
 #endif
 
-#endif	/* TIMEDELAY_H */
-
+#endif /* TIMEDELAY_H */
