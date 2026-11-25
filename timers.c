@@ -26,6 +26,8 @@ void timer2_init(){
     IPC1bits.T2IP = 2; //7 is highest and 1 is lowest. (set timer interrupt priority to 2, default is 4)
     IFS0bits.T2IF = 0;
     IEC0bits.T2IE = 1; //enable timer interrupt
+    
+    PR2 = TIME_MS_TO_TICKS(40); // timer 2 is used for debouncing, no need to calculate ticks each time
 }
 
 void timer3_init(){
@@ -39,6 +41,9 @@ void timer3_init(){
     IPC2bits.T3IP = 2; //7 is highest and 1 is lowest. (set timer interrupt priority to 2, default is 4)
     IFS0bits.T3IF = 0; // clear interrupt flag
     IEC0bits.T3IE = 1; //enable timer interrupt
+    
+    // timer 3 is used for blinking and UART state transitions, no need to calculate ticks each time
+    PR2 = TIME_MS_TO_TICKS(500); 
 }
 
 void timers_init(){
@@ -143,14 +148,7 @@ void delay_ms(uint16_t timer_number, uint32_t time_ms){
     }
 }
 
-// Timer 2 interrupt service routine (ISR)
-void __attribute__((interrupt, no_auto_psv)) _T2Interrupt(void){
-    IFS0bits.T2IF=0; //Clear timer 2 interrupt flag
-    T2CONbits.TON=0; // stop the timer
-    TMR2flag = 1; // Timer 2 interrupt has gone off
-}
-
-// Timer 3 interrupt service routine (ISR)
+// Timer 3 interrupt service routine (ISR) 
 void __attribute__((interrupt, no_auto_psv)) _T3Interrupt(void){
     IFS0bits.T3IF=0; //Clear timer 3 interrupt flag
     T3CONbits.TON=0; // stop the timer
