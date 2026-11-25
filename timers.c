@@ -43,7 +43,7 @@ void timer3_init(){
     IEC0bits.T3IE = 1; //enable timer interrupt
     
     // timer 3 is used for blinking and UART state transitions, no need to calculate ticks each time
-    PR2 = TIME_MS_TO_TICKS(500); 
+    PR3 = TIME_MS_TO_TICKS(500); 
 }
 
 void timers_init(){

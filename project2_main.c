@@ -62,11 +62,13 @@
  * You might find it useful to add your own #defines to improve readability here
  */
 
-extern volatile uint8_t TMR1flag;
-extern volatile uint8_t TMR2flag;
 extern volatile uint8_t TMR3flag;
 
-extern volatile uint8_t prog_mode;
+// program states
+volatile uint8_t prog_mode = 0; // program mode (ON or OFF)
+volatile uint8_t current_brightness = 0;
+volatile uint8_t blinking_on = 0;
+volatile uint8_t UART_on = 0;
 
 int main(void) {
     newClk(500);
@@ -75,15 +77,48 @@ int main(void) {
     IO_init();
     ADC_init();
 
-    set_PWM(1, 10);
+    set_PWM(1, 0);
 
     while(1) {
-        uint16_t potentiometer_value = do_ADC();
-        uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
-        set_PWM_brightness(potentiometer_duty_cycle);
-      
-        Disp2Dec(potentiometer_duty_cycle);
-        Disp2String("\n\r");
+
+        ButtonEvent current_event = button_event;
+        button_event = NO_BUTTON_EVENT;
+
+        switch (current_event){
+            case PB1_RELEASE_EVENT:
+                Disp2String("PB1_RELEASE_EVENT\r\n");
+                break;
+            case PB1_LONG_RELEASE_EVENT:
+                Disp2String("PB1_LONG_RELEASE_EVENT\r\n");
+                break;
+            case PB2_RELEASE_EVENT:
+                Disp2String("PB2_RELEASE_EVENT\r\n");
+                break;
+            case PB3_RELEASE_EVENT:
+                Disp2String("PB3_RELEASE_EVENT\r\n");
+                break;
+            case NO_BUTTON_EVENT:
+            default:
+                break;
+        }
+
+        // // mode OFF: 
+        // if (prog_mode == 0){
+        //     current_brightness = 0;
+        // }
+
+        // else if (prog_mode == 1){
+        //     uint16_t potentiometer_value = do_ADC();
+        //     uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
+        //     current_brightness = potentiometer_duty_cycle;
+            
+        //     Disp2Dec(potentiometer_duty_cycle);
+        //     Disp2String("\n\r");
+
+        // }
+        
+        // set_PWM_brightness(current_brightness);
+ 
     }
 
     return 0;

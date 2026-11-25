@@ -12,7 +12,21 @@
 extern "C" {
 #endif
 
+#include <stdint.h>
 #include <xc.h>
+
+typedef enum {
+	NO_BUTTON_EVENT,
+	PB1_RELEASE_EVENT,
+	PB1_LONG_RELEASE_EVENT,
+	PB2_RELEASE_EVENT,
+	PB3_RELEASE_EVENT
+} ButtonEvent;
+
+extern volatile uint8_t PB1state;
+extern volatile uint8_t PB2state;
+extern volatile uint8_t PB3state;
+extern volatile ButtonEvent button_event;
 
 void IO_init(void);
 
