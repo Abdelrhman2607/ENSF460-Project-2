@@ -153,10 +153,3 @@ void delay_ms(uint16_t timer_number, uint32_t time_ms) {
         break;
     }
 }
-
-// Timer 3 interrupt service routine (ISR) 
-void __attribute__((interrupt, no_auto_psv)) _T3Interrupt(void){
-    IFS0bits.T3IF=0; //Clear timer 3 interrupt flag
-    T3CONbits.TON=0; // stop the timer
-    TMR3flag = 1; // Timer 3 interrupt has gone off
-}

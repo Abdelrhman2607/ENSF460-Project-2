@@ -86,8 +86,14 @@ volatile uint8_t current_brightness = 0;
 volatile uint8_t blinking_on = 0;
 volatile uint8_t UART_on = 0;
 
+volatile uint8_t UART_minute_counter = 0;
+volatile uint8_t UART_counting = 0;
+
 // Tracks whether the current 500 ms blink phase is on or off.
 volatile uint8_t blink_phase_on = 1;
+
+volatile uint16_t potentiometer_value = do_ADC();
+volatile uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
 
 int main(void) {
     newClk(500);
@@ -141,6 +147,18 @@ int main(void) {
                 if (prog_mode == 1){
                     UART_on = !UART_on;
                 }
+
+                if (UART_on){
+                    Disp2String("UART Start\r\n");
+                    UART_counting = 1;
+                }
+                elif (!UART_on){
+                    Disp2String("UART Stop\r\n");
+                    UART_counting = 0;
+                }
+
+                UART_minute_counter = 0;
+                
                 break;
 
             case NO_BUTTON_EVENT:
@@ -151,8 +169,8 @@ int main(void) {
 
                 // mode ON
                 else if (prog_mode == 1){
-                    uint16_t potentiometer_value = do_ADC();
-                    uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
+                    potentiometer_value = do_ADC();
+                    potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
                     current_brightness = potentiometer_duty_cycle;
                     
                     Disp2Dec(potentiometer_duty_cycle);
@@ -176,13 +194,37 @@ int main(void) {
             }
 
             set_PWM_brightness(blink_phase_on ? current_brightness : 0);
+
         } else {
             stop_timer(3, 1);
             TMR3flag = 0;
             blink_phase_on = 1;
             set_PWM_brightness(current_brightness);
         }
+
+        // it will take 120 timer3 intervals (500 ms) to count a minute
+        if (UART_on && UART_minute_counter < 120){
+            Disp2Dec(ADCvalue);
+            XmitUART2(',');
+            Disp2Dec(potentiometer_duty_cycle);
+            Disp2String("\r\n");
+        }
+        else{
+            UART_on = 0;
+            UART_minute_counter = 0;
+            Disp2String("UART Stop\r\n");
+        }
     }
 
     return 0;
+}
+
+// Timer 3 interrupt service routine (ISR) (Blinking and UART minute) 
+void __attribute__((interrupt, no_auto_psv)) _T3Interrupt(void){
+    IFS0bits.T3IF=0; //Clear timer 3 interrupt flag
+    T3CONbits.TON=0; // stop the timer
+    TMR3flag = 1; // Timer 3 interrupt has gone off
+    if (UART_counting){
+        UART_minute_counter++;
+    }
 }
