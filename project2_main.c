@@ -92,8 +92,8 @@ volatile uint8_t UART_counting = 0;
 // Tracks whether the current 500 ms blink phase is on or off.
 volatile uint8_t blink_phase_on = 1;
 
-volatile uint16_t potentiometer_value = do_ADC();
-volatile uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
+volatile uint16_t potentiometer_value = 0;
+volatile uint16_t potentiometer_duty_cycle = 0;
 
 int main(void) {
     newClk(500);
@@ -124,6 +124,18 @@ int main(void) {
                 // switch active LED
                 if (prog_mode == 1){
                     set_PWM_LED(PWM_LED_num == 1 ? 2 : 1);
+                    switch (PWM_LED_num)
+                    {
+                    case 1:
+                        LED2 = 0;
+                        break;
+                    case 2:
+                        LED1 = 0;
+                        break;
+                    
+                    default:
+                        break;
+                    }
                 }
                 break;
 
@@ -146,18 +158,18 @@ int main(void) {
                 // turn UART on/off
                 if (prog_mode == 1){
                     UART_on = !UART_on;
-                }
 
-                if (UART_on){
-                    Disp2String("UART Start\r\n");
-                    UART_counting = 1;
-                }
-                elif (!UART_on){
-                    Disp2String("UART Stop\r\n");
-                    UART_counting = 0;
-                }
+                    if (UART_on){
+                        Disp2String("UART Start\r\n");
+                        UART_counting = 1;
+                    }
+                    else if (!UART_on){
+                        Disp2String("UART Stop\r\n");
+                        UART_counting = 0;
+                    }
 
                 UART_minute_counter = 0;
+                }
                 
                 break;
 
@@ -172,10 +184,6 @@ int main(void) {
                     potentiometer_value = do_ADC();
                     potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
                     current_brightness = potentiometer_duty_cycle;
-                    
-                    Disp2Dec(potentiometer_duty_cycle);
-                    Disp2String("\n\r");
-
                 }
                 
             default:
@@ -204,12 +212,12 @@ int main(void) {
 
         // it will take 120 timer3 intervals (500 ms) to count a minute
         if (UART_on && UART_minute_counter < 120){
-            Disp2Dec(ADCvalue);
-            XmitUART2(',');
+            Disp2Dec(potentiometer_value);
+            XmitUART2(',', 1);
             Disp2Dec(potentiometer_duty_cycle);
             Disp2String("\r\n");
         }
-        else{
+        else if (UART_minute_counter >= 120){
             UART_on = 0;
             UART_minute_counter = 0;
             Disp2String("UART Stop\r\n");
