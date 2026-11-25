@@ -2,9 +2,7 @@
 #include "definitions.h"
 #include "timers.h"
 
-extern volatile uint8_t TMR1flag;
-
-int PWM_LED_num = 0;
+volatile uint8_t PWM_LED_num = 0;
 volatile uint8_t PWM_LED_status = 0;
 
 volatile uint16_t time_on_ms = 0;

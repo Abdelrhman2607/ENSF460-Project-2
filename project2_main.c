@@ -78,11 +78,16 @@
 
 extern volatile uint8_t TMR3flag;
 
+extern volatile uint8_t PWM_LED_num;
+
 // program states
 volatile uint8_t prog_mode = 0; // program mode (ON or OFF)
 volatile uint8_t current_brightness = 0;
 volatile uint8_t blinking_on = 0;
 volatile uint8_t UART_on = 0;
+
+// Tracks whether the current 500 ms blink phase is on or off.
+volatile uint8_t blink_phase_on = 1;
 
 int main(void) {
     newClk(500);
@@ -101,38 +106,82 @@ int main(void) {
         switch (current_event){
             case PB1_RELEASE_EVENT:
                 Disp2String("PB1_RELEASE_EVENT\r\n");
+
+                // toggle between program mode ON and OFF
+                prog_mode = !prog_mode;
+
                 break;
+
             case PB1_LONG_RELEASE_EVENT:
                 Disp2String("PB1_LONG_RELEASE_EVENT\r\n");
+
+                // switch active LED
+                if (prog_mode == 1){
+                    set_PWM_LED(PWM_LED_num == 1 ? 2 : 1);
+                }
                 break;
+
             case PB2_RELEASE_EVENT:
                 Disp2String("PB2_RELEASE_EVENT\r\n");
+
+                // toggle blinking
+                blinking_on = !blinking_on;
+
+                //toggle mode OFF brightness
+                if (prog_mode == 0){
+                    current_brightness = current_brightness == 0 ? 100 : 0;
+                }
+
                 break;
+
             case PB3_RELEASE_EVENT:
                 Disp2String("PB3_RELEASE_EVENT\r\n");
+
+                // turn UART on/off
+                if (prog_mode == 1){
+                    UART_on = !UART_on;
+                }
                 break;
+
             case NO_BUTTON_EVENT:
+                // mode OFF: 
+                if (prog_mode == 0){
+                    UART_on = 0;
+                }
+
+                // mode ON
+                else if (prog_mode == 1){
+                    uint16_t potentiometer_value = do_ADC();
+                    uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
+                    current_brightness = potentiometer_duty_cycle;
+                    
+                    Disp2Dec(potentiometer_duty_cycle);
+                    Disp2String("\n\r");
+
+                }
+                
             default:
                 break;
+
         }
 
-        // // mode OFF: 
-        // if (prog_mode == 0){
-        //     current_brightness = 0;
-        // }
+        if (blinking_on) {
+            // Advance the phase and restart Timer 3 for the next 500 ms interval.
+            if (TMR3flag) {
+                TMR3flag = 0;
+                blink_phase_on = !blink_phase_on;
+                start_timer(3, 500, 1);
+            } else if (!T3CONbits.TON) {
+                start_timer(3, 500, 1);
+            }
 
-        // else if (prog_mode == 1){
-        //     uint16_t potentiometer_value = do_ADC();
-        //     uint16_t potentiometer_duty_cycle = ((uint16_t)potentiometer_value * 100UL) / 1023UL;
-        //     current_brightness = potentiometer_duty_cycle;
-            
-        //     Disp2Dec(potentiometer_duty_cycle);
-        //     Disp2String("\n\r");
-
-        // }
-        
-        // set_PWM_brightness(current_brightness);
- 
+            set_PWM_brightness(blink_phase_on ? current_brightness : 0);
+        } else {
+            stop_timer(3, 1);
+            TMR3flag = 0;
+            blink_phase_on = 1;
+            set_PWM_brightness(current_brightness);
+        }
     }
 
     return 0;
