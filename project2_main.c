@@ -232,6 +232,9 @@ int main(void) {
             Disp2Dec(output_brightness);
             Disp2String("\r\n");
         }
+
+        // If something broke, this Idle() a likely culprit, it also affects the ADC sampling rate
+        Idle();
     }
 
     return 0;
