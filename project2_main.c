@@ -88,6 +88,7 @@ volatile uint8_t UART_on = 0;
 
 volatile uint8_t UART_minute_counter = 0;
 volatile uint8_t UART_counting = 0;
+volatile uint8_t UART_timeout_pending = 0;
 
 // Tracks whether the current 500 ms blink phase is on or off.
 volatile uint8_t blink_phase_on = 1;
@@ -115,6 +116,9 @@ int main(void) {
 
                 // toggle between program mode ON and OFF
                 prog_mode = !prog_mode;
+                if (prog_mode == 0) {
+                    current_brightness = blinking_on ? 100 : 0;
+                }
 
                 break;
 
@@ -144,10 +148,13 @@ int main(void) {
 
                 // toggle blinking
                 blinking_on = !blinking_on;
+                if (blinking_on) {
+                    blink_phase_on = 1;
+                }
 
-                //toggle mode OFF brightness
+                // Mode OFF uses only 0% or 100% brightness.
                 if (prog_mode == 0){
-                    current_brightness = current_brightness == 0 ? 100 : 0;
+                    current_brightness = blinking_on ? 100 : 0;
                 }
 
                 break;
@@ -177,6 +184,8 @@ int main(void) {
                 // mode OFF: 
                 if (prog_mode == 0){
                     UART_on = 0;
+                    UART_counting = 0;
+                    UART_minute_counter = 0;
                 }
 
                 // mode ON
@@ -191,17 +200,19 @@ int main(void) {
 
         }
 
-        if (blinking_on) {
-            // Advance the phase and restart Timer 3 for the next 500 ms interval.
+        uint8_t output_brightness = current_brightness;
+        if (blinking_on || UART_counting) {
+            // Timer 3 repeats every 500 ms; consume its event for blink phase changes.
             if (TMR3flag) {
                 TMR3flag = 0;
-                blink_phase_on = !blink_phase_on;
-                start_timer(3, 500, 1);
+                if (blinking_on){
+                    blink_phase_on = !blink_phase_on;
+                }
             } else if (!T3CONbits.TON) {
                 start_timer(3, 500, 1);
             }
-
-            set_PWM_brightness(blink_phase_on ? current_brightness : 0);
+            output_brightness = blinking_on && !blink_phase_on ? 0 : current_brightness;
+            set_PWM_brightness(output_brightness);
 
         } else {
             stop_timer(3, 1);
@@ -210,17 +221,16 @@ int main(void) {
             set_PWM_brightness(current_brightness);
         }
 
-        // it will take 120 timer3 intervals (500 ms) to count a minute
-        if (UART_on && UART_minute_counter < 120){
+        if (UART_timeout_pending) {
+            UART_timeout_pending = 0;
+            Disp2String("UART Stop\r\n");
+        }
+
+        if (UART_on){
             Disp2Dec(potentiometer_value);
             XmitUART2(',', 1);
-            Disp2Dec(potentiometer_duty_cycle);
+            Disp2Dec(output_brightness);
             Disp2String("\r\n");
-        }
-        else if (UART_minute_counter >= 120){
-            UART_on = 0;
-            UART_minute_counter = 0;
-            Disp2String("UART Stop\r\n");
         }
     }
 
@@ -230,9 +240,14 @@ int main(void) {
 // Timer 3 interrupt service routine (ISR) (Blinking and UART minute) 
 void __attribute__((interrupt, no_auto_psv)) _T3Interrupt(void){
     IFS0bits.T3IF=0; //Clear timer 3 interrupt flag
-    T3CONbits.TON=0; // stop the timer
     TMR3flag = 1; // Timer 3 interrupt has gone off
     if (UART_counting){
         UART_minute_counter++;
+        if (UART_minute_counter >= 120) {
+            UART_on = 0;
+            UART_counting = 0;
+            UART_minute_counter = 0;
+            UART_timeout_pending = 1;
+        }
     }
 }

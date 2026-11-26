@@ -26,19 +26,22 @@ def save_data():
 
 # Plot both raw ADC values and converted brightness readings.
 def plot():
-    plt.plot(times, adc_values)
-    plt.xlabel("Time (s)")
-    plt.ylabel("ADC Value")
-    plt.title("ADC Value vs Time")
-    plt.grid(True)
+    figure, (adc_axis, brightness_axis) = plt.subplots(2, 1, sharex=True)
 
-    plt.show()
-    plt.plot(times, LED_brightnesses)
-    plt.xlabel("Time (s)")
-    plt.ylabel("LED brightness (%)")
-    plt.title("LED brightness vs Time")
-    plt.grid(True)
+    adc_axis.plot(times, adc_values)
+    adc_axis.set_ylabel("ADC Value")
+    adc_axis.set_ylim(0, 1024)
+    adc_axis.set_title("ADC Value vs Time")
+    adc_axis.grid(True)
 
+    brightness_axis.plot(times, LED_brightnesses)
+    brightness_axis.set_xlabel("Time (s)")
+    brightness_axis.set_ylabel("LED brightness (%)")
+    brightness_axis.set_ylim(0, 100)
+    brightness_axis.set_title("LED brightness vs Time")
+    brightness_axis.grid(True)
+
+    figure.tight_layout()
     plt.show()
 
 # Open the serial port and clear old incoming bytes.
@@ -53,7 +56,8 @@ except Exception as e:
 # Keep reading serial data continuously.
 while RX is not None:
     data = RX.readline().decode("ascii", errors="replace").strip()
-    print(data)
+    if data:
+        print(data)
 
     # Start a new capture when the mode marker appears.
     if "UART Start" in data:
@@ -84,7 +88,7 @@ while RX is not None:
                     timestamp = round(time.perf_counter() - start_time, 3)
                     times.append(timestamp)
 
-                    print(f"{timestamp}, {adc_value}, {brightness}")
+                    #print(f"{timestamp}, {adc_value}, {brightness}")
                 except ValueError:
                     pass
    
