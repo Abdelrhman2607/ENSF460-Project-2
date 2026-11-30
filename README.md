@@ -7,7 +7,7 @@ Install Python, connect the board, and make sure its firmware is running. In a t
 pip install -r requirements.txt
 ```
 
-In `project2_main.py`, set `PORT` to the your serial port if it is not `COM9`. The baud rate is set to `4800`.
+In `project2_main.py`, set `PORT` to the your serial port if it is not `COM9`. The baud rate is set to `4800`. And remove the Group5.csv file if it already exists.
 
 ## Run
 
