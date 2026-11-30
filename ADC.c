@@ -32,7 +32,7 @@ void ADC_init() {
     AD1CON3bits.ADCS = 10; // Set TAD (the ADC clock period) (TAD = TCY * (ADCS + 1))
     AD1CON3bits.SAMC = 15; // Sampling time = SAMC * TAD
 
-    AD1PCFGbits.PCFG4 = 0; // Set pin 7 (RA2) as Analog
+    AD1PCFGbits.PCFG12 = 0; // Set pin 15 AN12 (RB12) as Analog
 }
 
 uint16_t do_ADC(void) {
